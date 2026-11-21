@@ -11,3 +11,6 @@
 
 ## Telegram
 Create a bot with @BotFather, then set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` in `/etc/linkvault.env` and `systemctl restart linkvault-worker`.
+
+## Semantic search
+Add `GEMINI_API_KEY=<google ai studio key>` to `/etc/linkvault.env` and restart the worker. The worker backfills existing links automatically (4 items every ~30s while idle).

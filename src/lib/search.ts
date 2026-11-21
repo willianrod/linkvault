@@ -1,4 +1,6 @@
 import { getDb } from './db.ts';
+import { cfg } from './config.ts';
+import { dot, embedQuery } from './embeddings.ts';
 import { toView, type LinkRow, type LinkView } from './links.ts';
 
 export type Parsed = {
@@ -79,9 +81,25 @@ function filters(userId: number, p: Parsed, o: SearchOpts, alias = 'l') {
   return { where: w.join(' AND '), args: a };
 }
 
-export type SearchResult = { items: LinkView[]; total: number; parsed: Parsed; mode: 'browse' | 'text' | 'fuzzy' };
+export type SearchResult = { items: LinkView[]; total: number; parsed: Parsed; mode: 'browse' | 'text' | 'fuzzy' | 'semantic' };
 
-export function search(userId: number, o: SearchOpts): SearchResult {
+/** Semantic retrieval: cosine over stored embeddings, merged via RRF like the trigram path. */
+async function semanticScores(f: { where: string; args: (string | number)[] }, q: string): Promise<Map<number, { score: number }>> {
+  const out = new Map<number, { score: number }>();
+  if (!cfg.geminiKey) return out; // nothing was ever embedded; skip the API round trip
+  const v = await embedQuery(q);
+  if (!v) return out;
+  let rows: { id: number; vec: Uint8Array }[] = [];
+  try {
+    rows = getDb().prepare(`SELECT e.item_id AS id, e.vec FROM embeddings e JOIN links l ON l.id=e.item_id
+      WHERE ${f.where} AND e.model=? AND e.dim=?`).all(...f.args, cfg.embedModel, v.length) as { id: number; vec: Uint8Array }[];
+  } catch { return out; }
+  const scored = rows.map((r) => ({ id: r.id, s: dot(r.vec, v) })).filter((r) => Number.isFinite(r.s)).sort((a, b) => b.s - a.s);
+  scored.slice(0, 100).forEach((r, i) => out.set(r.id, { score: 0.8 / (60 + i) }));
+  return out;
+}
+
+export async function search(userId: number, o: SearchOpts): Promise<SearchResult> {
   const db = getDb();
   const p = parseQuery(o.q || '');
   const limit = Math.min(o.limit ?? 30, 100); const offset = o.offset ?? 0;
@@ -129,7 +147,14 @@ export function search(userId: number, o: SearchOpts): SearchResult {
       }
     }
   }
-  // Exclusions (-term) apply to every retrieval path, including fuzzy matches
+  // Semantic: embeddings catch "what it does" queries whose words never appear in the text.
+  const semQ = [...p.terms, ...p.phrases].join(' ');
+  const sem = await semanticScores(f, semQ);
+  if (sem.size) {
+    if (!scores.size) mode = 'semantic';
+    sem.forEach((r, id) => { const cur = scores.get(id); if (cur) cur.score += r.score; else scores.set(id, { score: r.score }); });
+  }
+  // Exclusions (-term) apply to every retrieval path, including fuzzy and semantic matches
   const ex = p.exclude.map((t) => t.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()).filter(Boolean).map(ftsTok);
   if (ex.length && scores.size) {
     try {

@@ -40,18 +40,18 @@ async function handle(m: any) {
   }
   if (!user) return send(chat, t('tg.welcome'));
   if (cmd?.[1] === 'buscar' || cmd?.[1] === 'search') {
-    const r = search(user.id, { q: cmd[2], limit: 6 });
+    const r = await search(user.id, { q: cmd[2], limit: 6 });
     return send(chat, r.items.length ? list(r.items) : t('tg.noresults'));
   }
   if (cmd?.[1] === 'ultimos' || cmd?.[1] === 'recent') {
-    const r = search(user.id, { limit: 6, sort: 'recent' });
+    const r = await search(user.id, { limit: 6, sort: 'recent' });
     return send(chat, r.items.length ? list(r.items) : t('tg.noresults'));
   }
   if (cmd) return send(chat, t('tg.help'));
 
   const urls = extractUrls(text);
   if (!urls.length) {
-    const r = search(user.id, { q: text, limit: 5 });
+    const r = await search(user.id, { q: text, limit: 5 });
     return send(chat, r.items.length ? list(r.items) : t('tg.nourl'));
   }
   const note = text.replace(/(?:https?:\/\/|www\.)\S+/gi, '').trim().slice(0, 500);

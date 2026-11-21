@@ -7,6 +7,11 @@ export const cfg = {
   allowSignup: (process.env.ALLOW_SIGNUP || 'true') === 'true',
   defaultLocale: process.env.DEFAULT_LOCALE || 'pt-BR',
   publicUrl: process.env.PUBLIC_URL || '',
+  geminiKey: process.env.GEMINI_API_KEY || '',
+  embedModel: process.env.GEMINI_EMBED_MODEL || 'gemini-embedding-001',
+  embedDim: Number(process.env.EMBED_DIM || 768),
+  snapshotPdf: (process.env.SNAPSHOT_PDF || 'false') === 'true',
+  tz: process.env.DEFAULT_TZ || 'America/Sao_Paulo',
 };
 export const LOCALES = ['pt-BR', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];

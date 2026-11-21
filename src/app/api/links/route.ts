@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const u = await authed(req); if (isResp(u)) return u;
   const p = new URL(req.url).searchParams;
   const num = (k: string) => (p.get(k) ? Number(p.get(k)) : undefined);
-  const r = search(u.id, {
+  const r = await search(u.id, {
     q: p.get('q') || '', tags: p.getAll('tag'), kind: p.get('kind') || undefined, domain: p.get('domain') || undefined,
     fav: p.get('fav') === '1' || undefined, archived: p.get('archived') === '1' || undefined, status: p.get('status') || undefined,
     sort: (p.get('sort') as 'recent') || undefined, limit: num('limit'), offset: num('offset'), after: num('after'), before: num('before'),

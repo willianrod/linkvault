@@ -48,6 +48,38 @@ function migrate(d: DatabaseSync) {
   CREATE VIRTUAL TABLE IF NOT EXISTS links_tri USING fts5(
     title, summary, tags, keywords, domain, tokenize="trigram remove_diacritics 1");
   `);
+  const cols = (t: string) => new Set((d.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((r) => r.name));
+  const add = (t: string, c: string, def: string) => { if (!cols(t).has(c)) d.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`); };
+  add('users', 'tz', "TEXT NOT NULL DEFAULT 'America/Sao_Paulo'");
+  add('api_tokens', 'scope', "TEXT NOT NULL DEFAULT 'write'");
+  add('links', 'item_type', "TEXT NOT NULL DEFAULT 'link'");   // link | note
+  add('links', 'body', "TEXT NOT NULL DEFAULT ''");            // markdown body for notes
+  add('links', 'collection', 'TEXT');                          // profile | project | NULL
+  add('links', 'created_by', "TEXT NOT NULL DEFAULT 'user'");  // user | telegram | hermes | <token name>
+  add('links', 'open_count', 'INTEGER NOT NULL DEFAULT 0');
+  add('links', 'last_opened_at', 'INTEGER');
+  add('links', 'dead', 'INTEGER NOT NULL DEFAULT 0');
+  add('links', 'checked_at', 'INTEGER');
+  d.exec(`
+  CREATE INDEX IF NOT EXISTS idx_links_type ON links(user_id, item_type, collection);
+  CREATE TABLE IF NOT EXISTS opens (link_id INTEGER NOT NULL REFERENCES links(id) ON DELETE CASCADE, ts INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS idx_opens_link ON opens(link_id, ts);
+  CREATE TABLE IF NOT EXISTS revisions (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL REFERENCES links(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, body TEXT NOT NULL, by TEXT NOT NULL, ts INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS idx_rev_item ON revisions(item_id, ts DESC);
+  CREATE TABLE IF NOT EXISTS snapshots (id INTEGER PRIMARY KEY, link_id INTEGER NOT NULL REFERENCES links(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL, path TEXT NOT NULL, pdf_path TEXT, bytes INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '',
+    text_sample TEXT NOT NULL DEFAULT '', similarity REAL);
+  CREATE INDEX IF NOT EXISTS idx_snap_link ON snapshots(link_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS embeddings (item_id INTEGER PRIMARY KEY REFERENCES links(id) ON DELETE CASCADE,
+    model TEXT NOT NULL, dim INTEGER NOT NULL, vec BLOB NOT NULL, text_hash TEXT NOT NULL, updated_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_id INTEGER REFERENCES links(id) ON DELETE CASCADE, text TEXT NOT NULL DEFAULT '', remind_at INTEGER NOT NULL,
+    recurrence TEXT NOT NULL DEFAULT 'none', status TEXT NOT NULL DEFAULT 'pending', created_by TEXT NOT NULL DEFAULT 'user',
+    created_at INTEGER NOT NULL, fired_at INTEGER);
+  CREATE INDEX IF NOT EXISTS idx_rem_due ON reminders(status, remind_at);
+  CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+  `);
 }
 
 export const now = () => Math.floor(Date.now() / 1000);

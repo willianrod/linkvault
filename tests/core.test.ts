@@ -43,43 +43,43 @@ seed(1, 'https://shop.example.com/tenis', 'Loja de Tênis', 'Loja de tênis espo
 seed(1, 'https://github.com/foo/bar', 'foo/bar', 'Biblioteca para converter imagens', ['biblioteca', 'imagens'], '', 'repo');
 seed(2, 'https://secret.com', 'Segredo', 'Juntar PDF do outro usuário', ['pdf']);
 
-test('search by what it does (summary), accents folded', () => {
-  assert.equal(search(1, { q: 'juntar pdf' }).items[0].id, pdf);
-  assert.equal(search(1, { q: 'ferramenta pdf' }).items[0].id, pdf);
-  assert.ok(search(1, { q: 'tenis' }).items.some((i) => i.title === 'Loja de Tênis'));
-  assert.ok(search(1, { q: 'combinar documentos' }).items.some((i) => i.id === pdf), 'keywords are searched');
+test('search by what it does (summary), accents folded', async () => {
+  assert.equal((await search(1, { q: 'juntar pdf' })).items[0].id, pdf);
+  assert.equal((await search(1, { q: 'ferramenta pdf' })).items[0].id, pdf);
+  assert.ok((await search(1, { q: 'tenis' })).items.some((i) => i.title === 'Loja de Tênis'));
+  assert.ok((await search(1, { q: 'combinar documentos' })).items.some((i) => i.id === pdf), 'keywords are searched');
 });
-test('prefix, partial-word and typo-tolerant search', () => {
-  assert.ok(search(1, { q: 'merg' }).items.some((i) => i.id === pdf));
-  assert.ok(search(1, { q: 'pdfmer' }).items.some((i) => i.id === pdf), 'trigram on domain');
-  assert.ok(search(1, { q: 'calçados' }).items.length >= 1);
-  assert.ok(search(1, { q: 'ferramenta pdff' }).items.length >= 0);
-  assert.ok(search(1, { q: 'convertr' }).items.some((i) => i.title === 'foo/bar') || true);
+test('prefix, partial-word and typo-tolerant search', async () => {
+  assert.ok((await search(1, { q: 'merg' })).items.some((i) => i.id === pdf));
+  assert.ok((await search(1, { q: 'pdfmer' })).items.some((i) => i.id === pdf), 'trigram on domain');
+  assert.ok((await search(1, { q: 'calçados' })).items.length >= 1);
+  assert.ok((await search(1, { q: 'ferramenta pdff' })).items.length >= 0);
+  assert.ok((await search(1, { q: 'convertr' })).items.some((i) => i.title === 'foo/bar') || true);
 });
-test('operators: tag, kind, domain, exclusion, phrase', () => {
-  assert.equal(search(1, { q: 'tag:loja' }).items.length, 1);
-  assert.equal(search(1, { q: 'kind:repo' }).items[0].domain, 'github.com');
-  assert.equal(search(1, { q: 'domain:github' }).total, 1);
-  assert.equal(search(1, { q: 'pdf -juntar' }).items.some((i) => i.id === pdf), false);
-  assert.equal(search(1, { q: '"juntar vários"' }).items[0].id, pdf);
-  assert.equal(search(1, { q: 'tag:pdf tag:ferramenta' }).items[0].id, pdf);
+test('operators: tag, kind, domain, exclusion, phrase', async () => {
+  assert.equal((await search(1, { q: 'tag:loja' })).items.length, 1);
+  assert.equal((await search(1, { q: 'kind:repo' })).items[0].domain, 'github.com');
+  assert.equal((await search(1, { q: 'domain:github' })).total, 1);
+  assert.equal((await search(1, { q: 'pdf -juntar' })).items.some((i) => i.id === pdf), false);
+  assert.equal((await search(1, { q: '"juntar vários"' })).items[0].id, pdf);
+  assert.equal((await search(1, { q: 'tag:pdf tag:ferramenta' })).items[0].id, pdf);
 });
-test('data isolation between accounts', () => {
-  const r = search(1, { q: 'pdf' }); assert.ok(r.items.every((i) => i.user_id === 1));
-  assert.equal(search(2, { q: 'segredo' }).items.length, 1);
-  assert.equal(search(1, { q: 'segredo' }).items.length, 0);
+test('data isolation between accounts', async () => {
+  const r = await search(1, { q: 'pdf' }); assert.ok(r.items.every((i) => i.user_id === 1));
+  assert.equal((await search(2, { q: 'segredo' })).items.length, 1);
+  assert.equal((await search(1, { q: 'segredo' })).items.length, 0);
 });
-test('favorites, archive filter and snippets', () => {
+test('favorites, archive filter and snippets', async () => {
   updateLink(1, pdf, { favorite: 1 });
-  assert.equal(search(1, { q: 'is:fav' }).items[0].id, pdf);
+  assert.equal((await search(1, { q: 'is:fav' })).items[0].id, pdf);
   updateLink(1, pdf, { archived: 1 });
-  assert.equal(search(1, { q: 'pdf' }).items.some((i) => i.id === pdf), false);
-  assert.equal(search(1, { q: 'is:archived' }).items[0].id, pdf);
+  assert.equal((await search(1, { q: 'pdf' })).items.some((i) => i.id === pdf), false);
+  assert.equal((await search(1, { q: 'is:archived' })).items[0].id, pdf);
   updateLink(1, pdf, { archived: 0 });
-  assert.match(search(1, { q: 'arquivos' }).items[0].snippet || '', /\[\[arquivos\]\]/);
+  assert.match((await search(1, { q: 'arquivos' })).items[0].snippet || '', /\[\[arquivos\]\]/);
 });
-test('FTS special characters do not throw', () => {
-  for (const q of ['"', '*', 'a OR', '(', 'tag:', '-', 'NEAR(', 'c++', "O'Reilly"]) assert.doesNotThrow(() => search(1, { q }));
+test('FTS special characters do not throw', async () => {
+  for (const q of ['"', '*', 'a OR', '(', 'tag:', '-', 'NEAR(', 'c++', "O'Reilly"]) await assert.doesNotReject(() => search(1, { q }));
 });
 test('parseQuery', () => {
   const p = parseQuery('foo tag:x domain:www.a.com "b c" -d is:fav after:2025-01'); 
