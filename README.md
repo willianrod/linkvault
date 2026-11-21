@@ -29,3 +29,18 @@ Scraper blocks private/loopback/link-local targets (DNS-resolved, applied to eve
 
 ## Deploy
 See `deploy/` (LXC provisioning script + systemd units).
+
+## MCP server (second brain for agents)
+`mcp/server.mjs` is a zero-dependency stdio MCP server over the REST API. Wire it into Hermes (or any MCP client):
+
+```yaml
+mcp_servers:
+  linkvault:
+    command: /usr/local/bin/node
+    args: [/root/dev/linkvault/mcp/server.mjs]
+    env:
+      LV_TOKEN: lv_...   # Account → API tokens
+      LV_API: http://192.168.0.46:3100
+```
+
+Tools: `search_items` (semantic + operators), `get_item`, `save_link` (agent scrapes async), `create_note` (with `[[wiki-links]]`), `set_reminder`. Verify with `hermes mcp test linkvault`.
