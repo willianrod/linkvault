@@ -158,5 +158,7 @@
   "rec.none": "Uma vez",
   "rec.daily": "Todo dia",
   "rec.weekly": "Toda semana",
-  "rec.monthly": "Todo mês"
+  "rec.monthly": "Todo mês",
+  "link.snapshots": "Cópias offline",
+  "link.snapshotNew": "Capturar snapshot agora"
 }

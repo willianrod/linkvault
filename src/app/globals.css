@@ -137,3 +137,6 @@ h4.mono{margin:0 0 .6rem;font-weight:500;color:var(--dim);text-transform:upperca
 .revs summary{cursor:pointer;list-style:none}
 .revs ul{list-style:none;margin:6px 0 0;padding:0}
 .revs li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.snaps{list-style:none;margin:0;padding:0}
+.snaps li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.snaps a{text-decoration:none}

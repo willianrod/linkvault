@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getDb, now } from './db.ts';
 import { embedLinks } from './embeddings.ts';
+import { saveSnapshot } from './snapshot.ts';
 import { cfg } from './config.ts';
 import { scrape, downloadImage, extFromMagic } from './scrape.ts';
 import { analyze } from './agent.ts';
@@ -36,6 +37,8 @@ export async function processLink(l: LinkRow): Promise<Done> {
       }
     }
     const a = await analyze(l.url, s, user.content_locale, l.notes);
+    // keep an offline copy of the page as it was right now
+    await saveSnapshot(l, s);
     const notes = [l.notes, a.notes].filter(Boolean).join(' — ');
     db.prepare(`UPDATE links SET title=?, summary=?, notes=?, kind=?, keywords=?, content=?, image_path=?, shot_path=?, lang=?, status='ready', error=NULL, processed_at=?, updated_at=? WHERE id=?`)
       .run(a.title, a.summary, notes, a.kind, a.keywords.join(', '), [s.title, s.description, s.headings.join('. '), s.text].filter(Boolean).join('\n'), image, shot, s.lang || null, now(), now(), l.id);

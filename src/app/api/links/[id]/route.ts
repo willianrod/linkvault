@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { authed, isResp, json } from '@/lib/api.ts';
 import { backlinksOf, deleteLink, getLink, resolveWiki, retryLink, revisionsOf, updateLink, wikiRefs } from '@/lib/links.ts';
+import { listSnapshots } from '@/lib/snapshot.ts';
 import { cfg } from '@/lib/config.ts';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,8 @@ export async function GET(req: Request, { params }: Ctx) {
   const backlinks = backlinksOf(u.id, { id: l.id, url: l.url, title: l.title });
   const wiki = l.item_type === 'note' ? wikiRefs(l.body).map((ref) => ({ ref, ...(resolveWiki(u.id, ref) || { id: null, title: null }) })) : [];
   const revisions = l.item_type === 'note' ? revisionsOf(u.id, l.id) : [];
-  return json({ ...rest, backlinks, wiki, revisions });
+  const snapshots = l.item_type === 'link' ? listSnapshots(u.id, l.id) : [];
+  return json({ ...rest, backlinks, wiki, revisions, snapshots });
 }
 export async function PATCH(req: Request, { params }: Ctx) {
   const u = await authed(req); if (isResp(u)) return u;

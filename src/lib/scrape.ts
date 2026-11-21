@@ -8,6 +8,7 @@ import { assertPublicUrl } from './ssrf.ts';
 export type Scraped = {
   finalUrl: string; title: string; description: string; siteName: string; lang: string; ogImage: string | null;
   text: string; headings: string[]; price: string | null; jsonld: string; shot: Buffer | null; blocked: boolean;
+  html: string; // rendered DOM, kept for the offline snapshot
 };
 
 let browser: Browser | null = null;
@@ -20,7 +21,7 @@ export async function closeBrowser() { await browser?.close().catch(() => {}); b
 
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
 
-export function parseHtml(html: string, baseUrl: string): Omit<Scraped, 'shot' | 'finalUrl' | 'blocked'> {
+export function parseHtml(html: string, baseUrl: string): Omit<Scraped, 'shot' | 'finalUrl' | 'blocked' | 'html'> {
   const $ = cheerio.load(html);
   const meta = (n: string) => $(`meta[property="${n}"],meta[name="${n}"]`).first().attr('content')?.trim() || '';
   const abs = (u: string) => { try { return new URL(u, baseUrl).toString(); } catch { return ''; } };
@@ -66,7 +67,7 @@ export async function scrape(url: string): Promise<Scraped> {
     const blocked = status === 403 || status === 429 || /just a moment|attention required|access denied|captcha/i.test(parsed.title) ;
     let shot: Buffer | null = null;
     try { shot = await page.screenshot({ type: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: 412, height: 915 } }); } catch { /* ignore */ }
-    return { ...parsed, finalUrl, shot, blocked };
+    return { ...parsed, finalUrl, shot, blocked, html: html.slice(0, 2_500_000) };
   } finally { await ctx.close().catch(() => {}); }
 }
 

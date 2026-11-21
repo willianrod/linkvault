@@ -10,7 +10,8 @@ import type { LinkView } from '@/lib/links.ts';
 
 type Backlink = { id: number; title: string; item_type: string };
 type Revision = { id: number; title: string; body: string; by: string; ts: number };
-type Detail = LinkView & { body?: string; backlinks?: Backlink[]; wiki?: WikiTarget[]; revisions?: Revision[] };
+type Snap = { id: number; created_at: number; bytes: number; title: string; similarity: number | null };
+type Detail = LinkView & { body?: string; backlinks?: Backlink[]; wiki?: WikiTarget[]; revisions?: Revision[]; snapshots?: Snap[] };
 const RECURRENCES = ['none', 'daily', 'weekly', 'monthly'] as const;
 
 export function LinkDetail({ initial }: { initial: LinkView }) {
@@ -100,6 +101,19 @@ export function LinkDetail({ initial }: { initial: LinkView }) {
                   <button className="linkbtn" onClick={() => patch({ title: r.title, body: r.body })}>{t('link.restore')}</button>
                 </li>)}</ul>
               </details>
+            )}
+            {!isNote && (!!l.snapshots?.length || l.status === 'ready') && (
+              <section className="block"><h4 className="mono">{t('link.snapshots')}</h4>
+                <ul className="snaps mono">
+                  {(l.snapshots || []).map((s) => (
+                    <li key={s.id}>
+                      <a href={`/api/snapshots/${s.id}`} target="_blank" rel="noopener noreferrer">{new Date(s.created_at * 1000).toLocaleString(t.locale)}</a>
+                      <span className="dim small">{(s.bytes / 1024).toFixed(0)} KB{s.similarity != null ? ` · ${Math.round(s.similarity * 100)}%` : ''}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button className="linkbtn" onClick={async () => { await fetch(`/api/links/${l.id}/snapshot`, { method: 'POST' }); setTimeout(reload, 20000); void reload(); }}>＋ {t('link.snapshotNew')}</button>
+              </section>
             )}
           </>
         )}

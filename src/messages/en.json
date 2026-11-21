@@ -158,5 +158,7 @@
   "rec.none": "Once",
   "rec.daily": "Daily",
   "rec.weekly": "Weekly",
-  "rec.monthly": "Monthly"
+  "rec.monthly": "Monthly",
+  "link.snapshots": "Offline copies",
+  "link.snapshotNew": "Capture snapshot now"
 }
