@@ -1,0 +1,22 @@
+[Unit]
+Description=LinkVault web (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=linkvault
+WorkingDirectory=/opt/linkvault
+EnvironmentFile=/etc/linkvault.env
+Environment=HOME=/home/linkvault
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/linkvault /home/linkvault
+ExecStart=/usr/local/bin/npm start
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target
