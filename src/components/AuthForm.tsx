@@ -13,15 +13,17 @@ export function AuthForm() {
     const j = await r.json().catch(() => ({})); setErr(t('auth.error.' + (j.error || 'invalid')));
   }
   return (
-    <form onSubmit={submit} className="form auth">
-      <div className="logo">LinkVault</div>
-      <h1>{mode === 'login' ? t('auth.login') : t('auth.signup')}</h1>
-      {mode === 'signup' && <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('auth.name')} autoComplete="name" />}
-      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.email')} autoComplete="email" required autoCapitalize="none" />
-      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('auth.password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
-      {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn solid">{mode === 'login' ? t('auth.login') : t('auth.signup')}</button>
-      <button type="button" className="linkbtn" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? t('auth.noAccount') + ' ' + t('auth.signup') : t('auth.hasAccount') + ' ' + t('auth.login')}</button>
+    <form onSubmit={submit} className="auth">
+      <div className="mono wordmark">linkvault</div>
+      <h1 className="display xl">{t('auth.tagline')}</h1>
+      <div className="stack">
+        {mode === 'signup' && <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('auth.name')} autoComplete="name" />}
+        <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.email')} autoComplete="email" required autoCapitalize="none" />
+        <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('auth.password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+        {err && <p className="err mono" role="alert">{err}</p>}
+        <button className="btn solid wide">{mode === 'login' ? t('auth.login') : t('auth.signup')}</button>
+        <button type="button" className="linkbtn" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? t('auth.noAccount') + ' ' + t('auth.signup') : t('auth.hasAccount') + ' ' + t('auth.login')}</button>
+      </div>
     </form>
   );
 }

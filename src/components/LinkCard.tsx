@@ -5,33 +5,62 @@ import type { LinkView } from '@/lib/links.ts';
 
 export function snippetHtml(s?: string) {
   if (!s) return null;
-  const parts = s.split(/(\[\[|\]\])/); let on = false;
-  return parts.map((p, i) => (p === '[[' ? ((on = true), null) : p === ']]' ? ((on = false), null) : on ? <mark key={i}>{p}</mark> : <span key={i}>{p}</span>));
+  let on = false;
+  return s.split(/(\[\[|\]\])/).map((p, i) => (p === '[[' ? ((on = true), null) : p === ']]' ? ((on = false), null) : on ? <mark key={i}>{p}</mark> : <span key={i}>{p}</span>));
 }
 
-export function Thumb({ l }: { l: Pick<LinkView, 'id' | 'image_path' | 'shot_path' | 'domain'> }) {
+type T = Pick<LinkView, 'id' | 'image_path' | 'shot_path' | 'domain' | 'title'>;
+export function Thumb({ l, eager }: { l: T; eager?: boolean }) {
   const src = l.image_path ? `/api/media/${l.image_path}` : l.shot_path ? `/api/media/${l.shot_path}` : null;
-  return src ? <img src={src} alt="" loading="lazy" className={l.image_path ? '' : 'shot'} /> : <div className="ph">{l.domain.slice(0, 1).toUpperCase()}</div>;
+  if (src) return <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" className={l.image_path ? '' : 'shot'} />;
+  return <div className="ph"><span>{(l.title || l.domain).trim().slice(0, 1).toUpperCase()}</span></div>;
 }
 
-export function LinkCard({ l, onTag }: { l: LinkView; onTag?: (t: string) => void }) {
+const busyOf = (l: LinkView) => l.status === 'pending' || l.status === 'processing';
+
+function Meta({ l }: { l: LinkView }) {
   const t = useT();
-  const busy = l.status === 'pending' || l.status === 'processing';
+  return <div className="mono meta"><span>{l.domain}</span>{l.kind !== 'other' && <><i>/</i><span>{t('kind.' + l.kind)}</span></>}</div>;
+}
+
+export function Tile({ l, i, wide }: { l: LinkView; i: number; wide?: boolean }) {
+  const t = useT(); const busy = busyOf(l);
   return (
-    <article className="card">
-      <Link href={`/link/${l.id}`} className="card-main">
-        <div className="thumb"><Thumb l={l} />{l.favorite ? <span className="fav">★</span> : null}</div>
-        <div className="card-body">
-          <div className="meta"><span>{l.domain}</span>{l.kind !== 'other' && <><i>·</i><span>{t('kind.' + l.kind)}</span></>}</div>
-          <h3>{l.title || l.domain}</h3>
-          {busy ? <p className="dim pulse">{t('status.' + l.status)}</p>
-            : l.status === 'error' ? <p className="dim">{t('status.error')}</p>
-            : <p className="sum">{l.snippet ? snippetHtml(l.snippet) : l.summary}</p>}
+    <article className={'tile' + (wide ? ' wide' : '')} style={{ '--i': Math.min(i, 12) } as React.CSSProperties}>
+      <Link href={`/link/${l.id}`} className="tile-link">
+        <div className="tile-img">
+          <Thumb l={l} />
+          {l.favorite ? <span className="badge" aria-label="favorite">★</span> : null}
+          {(busy || l.status === 'error') && <span className={'badge status mono' + (busy ? ' pulse' : '')}>{t('status.' + l.status)}</span>}
         </div>
+        <Meta l={l} />
+        <h3 className="tile-title">{l.title || l.domain}</h3>
+        {wide && l.summary && !busy && <p className="tile-sum">{l.summary}</p>}
+        {wide && l.tags.length > 0 && !busy && <p className="mono hashes">{l.tags.slice(0, 3).map((x) => '#' + x).join('  ')}</p>}
       </Link>
-      {l.tags.length > 0 && !busy && (
-        <div className="tags">{l.tags.slice(0, 4).map((x) => <button key={x} className="tag" onClick={() => onTag?.(x)}>{x}</button>)}</div>
-      )}
     </article>
   );
+}
+
+export function Row({ l, i }: { l: LinkView; i: number }) {
+  const t = useT(); const busy = busyOf(l);
+  return (
+    <article className="row-item" style={{ '--i': Math.min(i, 12) } as React.CSSProperties}>
+      <Link href={`/link/${l.id}`} className="row-link">
+        <div className="row-thumb"><Thumb l={l} />{l.favorite ? <span className="badge" aria-label="favorite">★</span> : null}</div>
+        <div className="row-body">
+          <Meta l={l} />
+          <h3>{l.title || l.domain}</h3>
+          {busy ? <p className="dim pulse mono small">{t('status.' + l.status)}</p>
+            : l.status === 'error' ? <p className="dim mono small">{t('status.error')}</p>
+            : <p className="row-sum">{l.snippet ? snippetHtml(l.snippet) : l.summary}</p>}
+          {l.tags.length > 0 && !busy && <p className="mono hashes">{l.tags.slice(0, 4).map((x) => '#' + x).join('  ')}</p>}
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+export function Skeletons({ n = 6 }: { n?: number }) {
+  return <div className="grid">{Array.from({ length: n }, (_, i) => <div key={i} className={'tile sk' + (i % 5 === 0 ? ' wide' : '')}><div className="tile-img" /><div className="sk-line" /><div className="sk-line s" /></div>)}</div>;
 }
