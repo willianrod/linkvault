@@ -6,7 +6,8 @@ import { Seg } from './Seg.tsx';
 const KINDS = ['tool', 'site', 'store', 'product', 'article', 'video', 'repo', 'docs'];
 type Props = {
   q: string; setQ: (f: (c: string) => string) => void; kind: string; setKind: (k: string) => void; fav: boolean; setFav: (b: boolean) => void;
-  arch: boolean; setArch: (b: boolean) => void; sort: string; setSort: (s: string) => void; tags: { tag: string; n: number }[]; total: number; onClose: () => void; onReset: () => void;
+  arch: boolean; setArch: (b: boolean) => void; sort: string; setSort: (s: string) => void; type: 'link' | 'note' | ''; setType: (t: 'link' | 'note' | '') => void;
+  tags: { tag: string; n: number }[]; total: number; onClose: () => void; onReset: () => void;
 };
 
 export function FilterSheet(p: Props) {
@@ -20,13 +21,15 @@ export function FilterSheet(p: Props) {
   const setDate = (v: string) => p.setQ((c) => (c.replace(/(?:^|\s)after:\S+/gi, '').trim() + (v ? ' after:' + v : '')).trim());
   const tagOn = (x: string) => new RegExp(`(^|\\s)tag:${x}(\\s|$)`, 'i').test(p.q);
   const toggleTag = (x: string) => p.setQ((c) => (tagOn(x) ? c.replace(new RegExp(`\\s*tag:${x}(?=\\s|$)`, 'i'), '').trim() : (c.trim() + ' tag:' + x).trim()));
-  const sorts = [...(hasQ ? [{ v: 'relevance', label: t('sort.relevance') }] : []), { v: 'recent', label: t('sort.recent') }, { v: 'oldest', label: t('sort.oldest') }, { v: 'title', label: t('sort.title') }];
+  const sorts = [...(hasQ ? [{ v: 'relevance', label: t('sort.relevance') }] : []), { v: 'recent', label: t('sort.recent') }, { v: 'oldest', label: t('sort.oldest') }, { v: 'opened', label: t('sort.opened') }, { v: 'title', label: t('sort.title') }];
   return (
     <div className="scrim" onClick={p.onClose}>
       <div className="sheet" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('filter.title')} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         <header className="sheet-head"><h2 className="serif">{t('filter.title')}</h2><button className="linkbtn" onClick={p.onReset}>{t('filter.clear')}</button></header>
         <section><h4 className="mono">{t('search.sort')}</h4><Seg label={t('search.sort')} value={sorts.some((s) => s.v === p.sort) ? p.sort : 'recent'} options={sorts} onChange={p.setSort} /></section>
+        <section><h4 className="mono">{t('filter.type')}</h4>
+          <Seg label={t('filter.type')} value={p.type} options={[{ v: '', label: t('type.all') }, { v: 'link', label: t('type.links') }, { v: 'note', label: t('type.notes') }]} onChange={p.setType} /></section>
         <section><h4 className="mono">{t('filter.kind')}</h4>
           <div className="wrapchips">{KINDS.map((k) => <button key={k} className={'chip' + (p.kind === k ? ' on' : '')} onClick={() => p.setKind(p.kind === k ? '' : k)}>{t('kind.' + k)}</button>)}</div></section>
         <section><h4 className="mono">{t('filter.date')}</h4>

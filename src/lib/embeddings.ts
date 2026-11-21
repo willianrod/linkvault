@@ -57,9 +57,10 @@ async function geminiProvider(reqs: EmbedRequest[]): Promise<number[][] | null> 
 }
 
 /** The text that represents an item in vector space: what the agent wrote, not raw page content. */
-export function embedTextOf(l: Pick<LinkRow, 'title' | 'summary' | 'notes' | 'keywords' | 'domain'>, tags: string[] | string): string {
+export function embedTextOf(l: Pick<LinkRow, 'title' | 'summary' | 'notes' | 'keywords' | 'domain' | 'item_type' | 'body'>, tags: string[] | string): string {
   const t = Array.isArray(tags) ? tags.join(' ') : tags;
-  return [l.title, l.summary, t, l.keywords, l.notes, l.domain].filter(Boolean).join('\n');
+  const text = l.item_type === 'note' ? [l.title, l.body, t, l.domain] : [l.title, l.summary, t, l.keywords, l.notes, l.domain];
+  return text.filter(Boolean).join('\n');
 }
 
 export const hashOf = (s: string) => createHash('sha256').update(s).digest('hex');

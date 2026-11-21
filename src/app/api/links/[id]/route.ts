@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { authed, isResp, json } from '@/lib/api.ts';
-import { deleteLink, getLink, retryLink, updateLink } from '@/lib/links.ts';
+import { backlinksOf, deleteLink, getLink, resolveWiki, retryLink, revisionsOf, updateLink, wikiRefs } from '@/lib/links.ts';
 import { cfg } from '@/lib/config.ts';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,10 @@ export async function GET(req: Request, { params }: Ctx) {
   const l = getLink(u.id, Number((await params).id));
   if (!l) return json({ error: 'not_found' }, 404);
   const { content: _c, ...rest } = l;
-  return json(rest);
+  const backlinks = backlinksOf(u.id, { id: l.id, url: l.url, title: l.title });
+  const wiki = l.item_type === 'note' ? wikiRefs(l.body).map((ref) => ({ ref, ...(resolveWiki(u.id, ref) || { id: null, title: null }) })) : [];
+  const revisions = l.item_type === 'note' ? revisionsOf(u.id, l.id) : [];
+  return json({ ...rest, backlinks, wiki, revisions });
 }
 export async function PATCH(req: Request, { params }: Ctx) {
   const u = await authed(req); if (isResp(u)) return u;
@@ -22,6 +25,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const ok = updateLink(u.id, id, {
     title: typeof b.title === 'string' ? b.title : undefined, summary: typeof b.summary === 'string' ? b.summary : undefined,
     notes: typeof b.notes === 'string' ? b.notes : undefined, kind: typeof b.kind === 'string' ? b.kind : undefined,
+    body: typeof b.body === 'string' ? b.body : undefined,
     favorite: b.favorite as number | undefined, archived: b.archived as number | undefined, tags: Array.isArray(b.tags) ? b.tags.map(String) : undefined,
   });
   return ok ? json({ ok: true }) : json({ error: 'not_found' }, 404);

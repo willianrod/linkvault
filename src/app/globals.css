@@ -118,3 +118,22 @@ h4.mono{margin:0 0 .6rem;font-weight:500;color:var(--dim);text-transform:upperca
 @media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 14px}.tile.wide{grid-column:span 2}.hide-sm{display:grid}}
 @media(min-width:960px){:root{--pad:32px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{border-radius:28px;margin:24px 0 0;aspect-ratio:16/9}.hero-bar{top:12px}.detail{padding-top:12px}.sheet{border-radius:28px;margin-bottom:5vh;border-bottom:1px solid var(--line)}.scrim{align-items:center}.titlebar{margin-bottom:18px}}
 @media(max-width:639px){.hide-sm{display:none}}
+
+/* ---- v2: notes, markdown, backlinks, revisions ---- */
+.notelabel{color:var(--dim)}
+.hero.bare{aspect-ratio:auto;max-height:none;padding:calc(12px + env(safe-area-inset-top)) 0 0}
+.md{font-size:1rem;line-height:1.7;margin:14px 0 6px}
+.md p{margin:0 0 1em}
+.md h3.md-h1,.md h4.md-h2{font-family:var(--serif);font-weight:400;line-height:1.2;margin:1.4em 0 .5em}
+.md h3.md-h1{font-size:1.45rem}.md h4.md-h2{font-size:1.15rem;color:var(--dim)}
+.md ul{margin:0 0 1em;padding-left:1.2em}.md li{margin:.3em 0}
+.md code{font-size:.82em;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+.md a,.wikilink{color:var(--accent,var(--fg));text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.wikilink.unresolved{text-decoration-style:dashed;color:var(--dim)}
+.backlinks{list-style:none;margin:0;padding:0}
+.backlinks li{padding:8px 0;border-bottom:1px solid var(--line)}
+.backlinks a{text-decoration:none}
+.revs{margin-top:18px}
+.revs summary{cursor:pointer;list-style:none}
+.revs ul{list-style:none;margin:6px 0 0;padding:0}
+.revs li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}

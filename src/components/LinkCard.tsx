@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useT } from './I18n.tsx';
+import { noteExcerpt } from './Markdown.tsx';
 import type { LinkView } from '@/lib/links.ts';
 
 export function snippetHtml(s?: string) {
@@ -20,7 +21,8 @@ const busyOf = (l: LinkView) => l.status === 'pending' || l.status === 'processi
 
 function Meta({ l }: { l: LinkView }) {
   const t = useT();
-  return <div className="mono meta"><span>{l.domain}</span>{l.kind !== 'other' && <><i>/</i><span>{t('kind.' + l.kind)}</span></>}</div>;
+  const isNote = l.item_type === 'note';
+  return <div className="mono meta">{isNote ? <span className="notelabel">{t('type.note')}</span> : <span>{l.domain}</span>}{!isNote && l.kind !== 'other' && <><i>/</i><span>{t('kind.' + l.kind)}</span></>}</div>;
 }
 
 export function Tile({ l, i, wide }: { l: LinkView; i: number; wide?: boolean }) {
@@ -35,7 +37,7 @@ export function Tile({ l, i, wide }: { l: LinkView; i: number; wide?: boolean })
         </div>
         <Meta l={l} />
         <h3 className="tile-title">{l.title || l.domain}</h3>
-        {wide && l.summary && !busy && <p className="tile-sum">{l.summary}</p>}
+        {wide && !busy && (l.item_type === 'note' ? l.body && <p className="tile-sum">{noteExcerpt(l.body)}</p> : l.summary && <p className="tile-sum">{l.summary}</p>)}
         {wide && l.tags.length > 0 && !busy && <p className="mono hashes">{l.tags.slice(0, 3).map((x) => '#' + x).join('  ')}</p>}
       </Link>
     </article>
@@ -53,6 +55,7 @@ export function Row({ l, i }: { l: LinkView; i: number }) {
           <h3>{l.title || l.domain}</h3>
           {busy ? <p className="dim pulse mono small">{t('status.' + l.status)}</p>
             : l.status === 'error' ? <p className="dim mono small">{t('status.error')}</p>
+            : l.item_type === 'note' ? <p className="row-sum">{l.snippet ? snippetHtml(l.snippet) : noteExcerpt(l.body || '')}</p>
             : <p className="row-sum">{l.snippet ? snippetHtml(l.snippet) : l.summary}</p>}
           {l.tags.length > 0 && !busy && <p className="mono hashes">{l.tags.slice(0, 4).map((x) => '#' + x).join('  ')}</p>}
         </div>

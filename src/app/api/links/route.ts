@@ -11,7 +11,8 @@ export async function GET(req: Request) {
   const r = await search(u.id, {
     q: p.get('q') || '', tags: p.getAll('tag'), kind: p.get('kind') || undefined, domain: p.get('domain') || undefined,
     fav: p.get('fav') === '1' || undefined, archived: p.get('archived') === '1' || undefined, status: p.get('status') || undefined,
-    sort: (p.get('sort') as 'recent') || undefined, limit: num('limit'), offset: num('offset'), after: num('after'), before: num('before'),
+    type: (p.get('type') as 'link' | 'note') || undefined,
+    sort: (p.get('sort') as 'recent' | 'opened' | undefined) || undefined, limit: num('limit'), offset: num('offset'), after: num('after'), before: num('before'),
   });
   return json({ items: r.items, total: r.total, mode: r.mode });
 }

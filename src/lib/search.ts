@@ -9,7 +9,8 @@ export type Parsed = {
   fav?: boolean; archived?: boolean; after?: number; before?: number; source?: string;
 };
 export type SearchOpts = { q?: string; tags?: string[]; kind?: string; domain?: string; fav?: boolean; archived?: boolean;
-  status?: string; after?: number; before?: number; sort?: 'relevance' | 'recent' | 'oldest' | 'title'; limit?: number; offset?: number };
+  type?: 'link' | 'note';
+  status?: string; after?: number; before?: number; sort?: 'relevance' | 'recent' | 'oldest' | 'title' | 'opened'; limit?: number; offset?: number };
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -78,6 +79,7 @@ function filters(userId: number, p: Parsed, o: SearchOpts, alias = 'l') {
   const after = o.after ?? p.after; if (after) { w.push(`${alias}.created_at>=?`); a.push(after); }
   const before = o.before ?? p.before; if (before) { w.push(`${alias}.created_at<=?`); a.push(before); }
   if (p.source) { w.push(`${alias}.source=?`); a.push(p.source); }
+  if (o.type) { w.push(`${alias}.item_type=?`); a.push(o.type); }
   return { where: w.join(' AND '), args: a };
 }
 
@@ -104,7 +106,8 @@ export async function search(userId: number, o: SearchOpts): Promise<SearchResul
   const p = parseQuery(o.q || '');
   const limit = Math.min(o.limit ?? 30, 100); const offset = o.offset ?? 0;
   const f = filters(userId, p, o);
-  const order = o.sort === 'oldest' ? 'l.created_at ASC' : o.sort === 'title' ? 'l.title COLLATE NOCASE ASC' : 'l.created_at DESC';
+  const order = o.sort === 'oldest' ? 'l.created_at ASC' : o.sort === 'title' ? 'l.title COLLATE NOCASE ASC'
+    : o.sort === 'opened' ? 'l.open_count DESC, COALESCE(l.last_opened_at,0) DESC' : 'l.created_at DESC';
   const hasText = p.terms.length + p.phrases.length > 0;
 
   if (!hasText) {
