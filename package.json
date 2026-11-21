@@ -1,0 +1,31 @@
+{
+  "name": "linkvault",
+  "version": "0.1.0",
+  "description": "Save links from Telegram, let an AI agent scrape/tag them, search everything in a PWA.",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "worker": "node src/worker.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/"
+  },
+  "type": "module",
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "next": "^15.5.29",
+    "playwright-core": "^1.65.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}

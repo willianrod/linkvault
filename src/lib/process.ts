@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { getDb, now } from './db.ts';
+import { cfg } from './config.ts';
+import { scrape, downloadImage, extFromMagic } from './scrape.ts';
+import { analyze } from './agent.ts';
+import { reindex, setTags, type LinkRow } from './links.ts';
+
+const MAX_ATTEMPTS = 3;
+export type Done = { link: LinkRow; ok: boolean; tags: string[] };
+
+/** Claim the next pending link (atomic). */
+export function claimNext(): LinkRow | null {
+  const db = getDb();
+  db.prepare("UPDATE links SET status='pending' WHERE status='processing' AND updated_at<?").run(now() - 600);
+  const l = db.prepare("SELECT * FROM links WHERE status='pending' AND attempts<? ORDER BY created_at LIMIT 1").get(MAX_ATTEMPTS) as LinkRow | undefined;
+  if (!l) return null;
+  const r = db.prepare("UPDATE links SET status='processing', attempts=attempts+1, updated_at=? WHERE id=? AND status='pending'").run(now(), l.id);
+  return Number(r.changes) ? { ...l, attempts: l.attempts + 1 } : null;
+}
+
+export async function processLink(l: LinkRow): Promise<Done> {
+  const db = getDb();
+  const user = db.prepare('SELECT content_locale FROM users WHERE id=?').get(l.user_id) as { content_locale: string };
+  const mediaDir = path.join(cfg.dataDir, 'media');
+  try {
+    const s = await scrape(l.url);
+    let image: string | null = null; let shot: string | null = null;
+    if (s.shot) { shot = `${l.id}-shot.jpg`; fs.writeFileSync(path.join(mediaDir, shot), s.shot); }
+    if (s.ogImage) {
+      const tmp = path.join(mediaDir, `${l.id}-og.tmp`);
+      if (await downloadImage(s.ogImage, tmp)) {
+        const ext = extFromMagic(fs.readFileSync(tmp).subarray(0, 12)); image = `${l.id}-og.${ext}`;
+        fs.renameSync(tmp, path.join(mediaDir, image));
+      }
+    }
+    const a = await analyze(l.url, s, user.content_locale, l.notes);
+    const notes = [l.notes, a.notes].filter(Boolean).join(' — ');
+    db.prepare(`UPDATE links SET title=?, summary=?, notes=?, kind=?, keywords=?, content=?, image_path=?, shot_path=?, lang=?, status='ready', error=NULL, processed_at=?, updated_at=? WHERE id=?`)
+      .run(a.title, a.summary, notes, a.kind, a.keywords.join(', '), [s.title, s.description, s.headings.join('. '), s.text].filter(Boolean).join('\n'), image, shot, s.lang || null, now(), now(), l.id);
+    setTags(l.id, a.tags);
+    return { link: db.prepare('SELECT * FROM links WHERE id=?').get(l.id) as LinkRow, ok: true, tags: a.tags };
+  } catch (e) {
+    const msg = String((e as Error)?.message || e).slice(0, 400);
+    const final = l.attempts >= MAX_ATTEMPTS;
+    db.prepare('UPDATE links SET status=?, error=?, updated_at=? WHERE id=?').run(final ? 'error' : 'pending', msg, now(), l.id);
+    if (final) { db.prepare("UPDATE links SET title=CASE WHEN title='' THEN domain ELSE title END WHERE id=?").run(l.id); reindex(l.id); }
+    return { link: db.prepare('SELECT * FROM links WHERE id=?').get(l.id) as LinkRow, ok: false, tags: [] };
+  }
+}
