@@ -164,5 +164,7 @@
   "kind.receipt": "receipt",
   "receipt.title": "Receipt",
   "receipt.tax": "tax",
-  "receipt.total": "total paid"
+  "receipt.total": "total paid",
+  "receipt.itemsTotal": "items",
+  "receipt.discount": "discounts"
 }

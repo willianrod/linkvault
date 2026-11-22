@@ -28,9 +28,10 @@ Schema:
  "keywords": 8-15 extra search words/synonyms/related phrases a person might type to find it, including the main synonyms of what it does,
  "receipt": OPTIONAL — include ONLY when the page is a nota fiscal / electronic invoice (NF-e/NFC-e) or a purchase receipt:
    {"vendor": "razão social do emissor", "cnpj": "CNPJ do emissor (only digits)", "date": "data de emissão como aparece na página",
-    "total": total pago as a plain number (ex: 123.45), "tax": total de impostos as a plain number (null if not shown),
+    "total": valor a pagar as a plain number (ex: 123.45), "tax": total de tributos incidentes as a plain number (null if not shown),
+    "discount": descontos/promoções as a plain number (null or 0 if none),
     "items": [{"name": "descrição do item", "qty": 2, "unit": 10.5, "total": 21.0}, …]}
-When "receipt" is filled: set "kind" to "receipt", the summary MUST state vendor, date and total paid, and tags must include "nota-fiscal" and the vendor name. When the page is NOT a receipt, omit the "receipt" key completely.
+When "receipt" is filled: set "kind" to "receipt", the summary MUST state vendor, date, total paid and (if any) the discount, and tags must include "nota-fiscal" and the vendor name. When the page is NOT a receipt, omit the "receipt" key completely.
 <data>
 ${data}
 </data>`;
@@ -59,7 +60,7 @@ function coerceReceipt(o: unknown): Receipt | null {
   const cnpj = String(r.cnpj || '').replace(/\D/g, '').slice(0, 20);
   const issuedAt = String(r.date || r.issued_at || r.data || '').slice(0, 40);
   if (!vendor && !cnpj && !items.length && r.total === undefined) return null;
-  return { vendor, cnpj, issued_at: issuedAt, total: parseMoney(r.total), tax: parseMoney(r.tax ?? r.taxes), items };
+  return { vendor, cnpj, issued_at: issuedAt, total: parseMoney(r.total), tax: parseMoney(r.tax ?? r.taxes), discount: parseMoney(r.discount ?? r.desconto), items };
 }
 
 export function coerce(o: any, fallback: { title: string; description: string }): Analysis {

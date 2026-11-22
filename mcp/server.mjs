@@ -64,7 +64,9 @@ const TOOLS = [
         out.push('', '--- nota fiscal ---',
           `emitida por: ${r.vendor || '—'}${r.cnpj ? ' (CNPJ ' + r.cnpj + ')' : ''}${r.issued_at ? ' · ' + r.issued_at : ''}`);
         for (const it of r.items || []) out.push(`- ${it.name}${it.qty != null ? ` · ${it.qty}x` : ''}${it.total != null ? ' · ' + brl(it.total) : ''}`);
-        out.push(`total: ${brl(r.total)} · impostos: ${brl(r.tax)}`);
+        const itemsSum = (r.items || []).reduce((s, it) => s + (Number(it.total) || 0), 0);
+        if (r.discount) out.push(`itens: ${brl(itemsSum)} · descontos: -${brl(r.discount)}`);
+        out.push(`total: ${brl(r.total)} · tributos: ${brl(r.tax)}`);
       }
       if (l.body) out.push('', '--- corpo ---', l.body.slice(0, 8000));
       if (l.notes) out.push('', 'nota do dono: ' + l.notes);

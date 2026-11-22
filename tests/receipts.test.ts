@@ -32,7 +32,7 @@ test('coerce extracts a receipt from agent JSON, forcing kind and tag data', () 
     tags: ['loja-x', 'compra'], keywords: ['nota', 'compra'],
     receipt: {
       vendor: 'LOJA X COMÉRCIO LTDA', cnpj: '12.345.678/0001-95', date: '12/11/2026',
-      total: '89,90', tax: '13,45',
+      total: '89,90', tax: '13,45', discount: '10,00',
       items: [
         { name: 'Filamento PLA 1kg Preto', qty: 1, unit: '59,90', total: '59,90' },
         { name: 'Bico injetor 0,4mm', qty: 2, unit: '15,00', total: '30,00' },
@@ -46,6 +46,7 @@ test('coerce extracts a receipt from agent JSON, forcing kind and tag data', () 
   assert.equal(a.receipt.issued_at, '12/11/2026');
   assert.equal(a.receipt.total, 89.9);
   assert.equal(a.receipt.tax, 13.45);
+  assert.equal(a.receipt.discount, 10);
   assert.equal(a.receipt.items.length, 2);
   assert.deepEqual(a.receipt.items[1], { name: 'Bico injetor 0,4mm', qty: 2, unit: 15, total: 30 });
 });
@@ -62,12 +63,13 @@ test('receipts persist, stay owner-scoped, and cascade on delete', async () => {
   db.prepare("UPDATE links SET title='NFC-e Loja X',summary='Compra em 12/11/2026 na Loja X, total R$ 89,90.',kind='receipt',status='ready' WHERE id=?").run(r.id);
   setTags(r.id, ['nota-fiscal', 'loja-x']);
   saveReceipt(r.id, {
-    vendor: 'LOJA X COMÉRCIO LTDA', cnpj: '12345678000195', issued_at: '12/11/2026', total: 89.9, tax: 13.45,
+    vendor: 'LOJA X COMÉRCIO LTDA', cnpj: '12345678000195', issued_at: '12/11/2026', total: 89.9, tax: 13.45, discount: 10,
     items: [{ name: 'Filamento PLA 1kg Preto', qty: 1, unit: 59.9, total: 59.9 }],
   });
   const got = receiptOf(1, r.id)!;
   assert.equal(got.vendor, 'LOJA X COMÉRCIO LTDA');
   assert.equal(got.total, 89.9);
+  assert.equal(got.discount, 10);
   assert.equal(got.items.length, 1);
   assert.equal(receiptOf(2, r.id), null, 'no cross-account reads');
 
@@ -76,7 +78,7 @@ test('receipts persist, stay owner-scoped, and cascade on delete', async () => {
   assert.equal((await search(1, { q: 'tag:nota-fiscal' })).items.length, 1);
 
   // update path
-  saveReceipt(r.id, { vendor: 'LOJA X', cnpj: '', issued_at: '', total: 100, tax: null, items: [] });
+  saveReceipt(r.id, { vendor: 'LOJA X', cnpj: '', issued_at: '', total: 100, tax: null, discount: null, items: [] });
   assert.equal(receiptOf(1, r.id)!.total, 100);
 
   // delete cascades

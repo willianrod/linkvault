@@ -11,7 +11,7 @@ import type { LinkView } from '@/lib/links.ts';
 type Backlink = { id: number; title: string; item_type: string };
 type Revision = { id: number; title: string; body: string; by: string; ts: number };
 type Snap = { id: number; created_at: number; bytes: number; title: string; similarity: number | null };
-type Receipt = { vendor: string; cnpj: string; issued_at: string; total: number | null; tax: number | null; items: { name: string; qty: number | null; unit: number | null; total: number | null }[] };
+type Receipt = { vendor: string; cnpj: string; issued_at: string; total: number | null; tax: number | null; discount: number | null; items: { name: string; qty: number | null; unit: number | null; total: number | null }[] };
 type Detail = LinkView & { body?: string; backlinks?: Backlink[]; wiki?: WikiTarget[]; revisions?: Revision[]; snapshots?: Snap[]; receipt?: Receipt | null };
 const RECURRENCES = ['none', 'daily', 'weekly', 'monthly'] as const;
 
@@ -105,7 +105,9 @@ export function LinkDetail({ initial }: { initial: LinkView }) {
                       </ul>
                     )}
                     <div className="receipt-totals mono">
+                      <span className="dim">{t('receipt.itemsTotal')}: {brl(l.receipt.items.reduce((s, it) => s + (it.total || 0), 0))}</span>
                       {l.receipt.tax != null && <span className="dim">{t('receipt.tax')}: {brl(l.receipt.tax)}</span>}
+                      {!!l.receipt.discount && <span className="dim">{t('receipt.discount')}: −{brl(l.receipt.discount)}</span>}
                       <span className="total">{t('receipt.total')}: {l.receipt.total != null ? brl(l.receipt.total) : '—'}</span>
                     </div>
                   </section>

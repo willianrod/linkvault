@@ -80,9 +80,10 @@ function migrate(d: DatabaseSync) {
   CREATE INDEX IF NOT EXISTS idx_rem_due ON reminders(status, remind_at);
   CREATE TABLE IF NOT EXISTS receipts (link_id INTEGER PRIMARY KEY REFERENCES links(id) ON DELETE CASCADE,
     vendor TEXT NOT NULL DEFAULT '', cnpj TEXT NOT NULL DEFAULT '', issued_at TEXT NOT NULL DEFAULT '',
-    total REAL, tax REAL, items TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);
+    total REAL, tax REAL, discount REAL, items TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
+  add('receipts', 'discount', 'REAL'); // added after the first receipts deploy; no-op on fresh DBs
 }
 
 export const now = () => Math.floor(Date.now() / 1000);

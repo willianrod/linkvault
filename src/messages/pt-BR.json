@@ -164,5 +164,7 @@
   "kind.receipt": "nota fiscal",
   "receipt.title": "Nota fiscal",
   "receipt.tax": "impostos",
-  "receipt.total": "total pago"
+  "receipt.total": "total pago",
+  "receipt.itemsTotal": "itens",
+  "receipt.discount": "descontos"
 }

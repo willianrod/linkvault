@@ -4,7 +4,7 @@ import { getDb, now } from './db.ts';
 export type ReceiptItem = { name: string; qty: number | null; unit: number | null; total: number | null };
 export type Receipt = {
   vendor: string; cnpj: string; issued_at: string;
-  total: number | null; tax: number | null; items: ReceiptItem[];
+  total: number | null; tax: number | null; discount: number | null; items: ReceiptItem[];
 };
 
 /** "R$ 1.234,56" / "1.234,56" / "1234.56" / 1234.56 → 1234.56 */
@@ -20,11 +20,11 @@ export function parseMoney(v: unknown): number | null {
 }
 
 export function saveReceipt(linkId: number, r: Receipt) {
-  getDb().prepare(`INSERT INTO receipts(link_id,vendor,cnpj,issued_at,total,tax,items,created_at)
-    VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(link_id) DO UPDATE SET
+  getDb().prepare(`INSERT INTO receipts(link_id,vendor,cnpj,issued_at,total,tax,discount,items,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(link_id) DO UPDATE SET
     vendor=excluded.vendor, cnpj=excluded.cnpj, issued_at=excluded.issued_at,
-    total=excluded.total, tax=excluded.tax, items=excluded.items`)
-    .run(linkId, r.vendor, r.cnpj, r.issued_at, r.total, r.tax, JSON.stringify(r.items.slice(0, 100)), now());
+    total=excluded.total, tax=excluded.tax, discount=excluded.discount, items=excluded.items`)
+    .run(linkId, r.vendor, r.cnpj, r.issued_at, r.total, r.tax, r.discount, JSON.stringify(r.items.slice(0, 100)), now());
 }
 
 export type ReceiptRow = Receipt & { created_at: number };
