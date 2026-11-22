@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useT } from './I18n.tsx';
 import { Seg } from './Seg.tsx';
 
-const KINDS = ['tool', 'site', 'store', 'product', 'article', 'video', 'repo', 'docs'];
+const KINDS = ['tool', 'site', 'store', 'product', 'article', 'video', 'repo', 'docs', 'receipt'];
 type Props = {
   q: string; setQ: (f: (c: string) => string) => void; kind: string; setKind: (k: string) => void; fav: boolean; setFav: (b: boolean) => void;
   arch: boolean; setArch: (b: boolean) => void; sort: string; setSort: (s: string) => void; type: 'link' | 'note' | ''; setType: (t: 'link' | 'note' | '') => void;

@@ -78,6 +78,9 @@ function migrate(d: DatabaseSync) {
     recurrence TEXT NOT NULL DEFAULT 'none', status TEXT NOT NULL DEFAULT 'pending', created_by TEXT NOT NULL DEFAULT 'user',
     created_at INTEGER NOT NULL, fired_at INTEGER);
   CREATE INDEX IF NOT EXISTS idx_rem_due ON reminders(status, remind_at);
+  CREATE TABLE IF NOT EXISTS receipts (link_id INTEGER PRIMARY KEY REFERENCES links(id) ON DELETE CASCADE,
+    vendor TEXT NOT NULL DEFAULT '', cnpj TEXT NOT NULL DEFAULT '', issued_at TEXT NOT NULL DEFAULT '',
+    total REAL, tax REAL, items TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
 }

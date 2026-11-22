@@ -58,6 +58,14 @@ const TOOLS = [
       const l = await api('GET', '/api/links/' + p.id);
       const out = [`#${l.id} ${l.title || l.domain}`, l.item_type === 'note' ? '[nota]' : l.url, ''];
       if (l.summary) out.push(l.summary);
+      if (l.receipt) {
+        const r = l.receipt;
+        const brl = (n) => n != null ? 'R$ ' + Number(n).toFixed(2) : '—';
+        out.push('', '--- nota fiscal ---',
+          `emitida por: ${r.vendor || '—'}${r.cnpj ? ' (CNPJ ' + r.cnpj + ')' : ''}${r.issued_at ? ' · ' + r.issued_at : ''}`);
+        for (const it of r.items || []) out.push(`- ${it.name}${it.qty != null ? ` · ${it.qty}x` : ''}${it.total != null ? ' · ' + brl(it.total) : ''}`);
+        out.push(`total: ${brl(r.total)} · impostos: ${brl(r.tax)}`);
+      }
       if (l.body) out.push('', '--- corpo ---', l.body.slice(0, 8000));
       if (l.notes) out.push('', 'nota do dono: ' + l.notes);
       if (l.keywords) out.push('keywords: ' + l.keywords);

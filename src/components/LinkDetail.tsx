@@ -11,7 +11,8 @@ import type { LinkView } from '@/lib/links.ts';
 type Backlink = { id: number; title: string; item_type: string };
 type Revision = { id: number; title: string; body: string; by: string; ts: number };
 type Snap = { id: number; created_at: number; bytes: number; title: string; similarity: number | null };
-type Detail = LinkView & { body?: string; backlinks?: Backlink[]; wiki?: WikiTarget[]; revisions?: Revision[]; snapshots?: Snap[] };
+type Receipt = { vendor: string; cnpj: string; issued_at: string; total: number | null; tax: number | null; items: { name: string; qty: number | null; unit: number | null; total: number | null }[] };
+type Detail = LinkView & { body?: string; backlinks?: Backlink[]; wiki?: WikiTarget[]; revisions?: Revision[]; snapshots?: Snap[]; receipt?: Receipt | null };
 const RECURRENCES = ['none', 'daily', 'weekly', 'monthly'] as const;
 
 export function LinkDetail({ initial }: { initial: LinkView }) {
@@ -30,6 +31,8 @@ export function LinkDetail({ initial }: { initial: LinkView }) {
   const hero = l.image_path ? `/api/media/${l.image_path}` : l.shot_path ? `/api/media/${l.shot_path}` : null;
   const addTag = () => { const v = newTag.trim(); if (v) setTags([...new Set([...tags, v])]); setNewTag(''); };
   const date = new Date(l.created_at * 1000).toLocaleDateString(t.locale, { day: '2-digit', month: 'short', year: 'numeric' });
+  const brl = (n: number) => new Intl.NumberFormat(t.locale === 'en' ? 'en-US' : 'pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
+  const fmtQty = (n: number) => (Number.isInteger(n) ? String(n) : String(n).replace('.', ','));
   const back = () => (history.length > 1 ? router.back() : router.push('/'));
   const saveReminder = async () => {
     if (!remAt) return setRemMsg(t('remind.badTime'));
@@ -83,6 +86,30 @@ export function LinkDetail({ initial }: { initial: LinkView }) {
             ) : (
               <>
                 {l.summary && <p className="lead">{l.summary}</p>}
+                {!!l.receipt && (
+                  <section className="block receipt">
+                    <h4 className="mono">{t('receipt.title')}</h4>
+                    <div className="receipt-head">
+                      <strong className="serif">{l.receipt.vendor || '—'}</strong>
+                      <span className="mono dim small">{l.receipt.cnpj && `${l.receipt.cnpj} · `}{l.receipt.issued_at}</span>
+                    </div>
+                    {l.receipt.items.length > 0 && (
+                      <ul className="receipt-items mono">
+                        {l.receipt.items.map((it, i) => (
+                          <li key={i}>
+                            <span className="name">{it.name}</span>
+                            <span className="dim small">{it.qty != null ? `${fmtQty(it.qty)} × ${it.unit != null ? brl(it.unit) : '—'}` : ''}</span>
+                            <span>{it.total != null ? brl(it.total) : ''}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="receipt-totals mono">
+                      {l.receipt.tax != null && <span className="dim">{t('receipt.tax')}: {brl(l.receipt.tax)}</span>}
+                      <span className="total">{t('receipt.total')}: {l.receipt.total != null ? brl(l.receipt.total) : '—'}</span>
+                    </div>
+                  </section>
+                )}
                 {l.notes && <section className="block"><h4 className="mono">{t('link.notes')}</h4><p>{l.notes}</p></section>}
                 {l.shot_path && l.image_path && <section className="block"><h4 className="mono">{t('link.screenshot')}</h4><img className="shotimg" src={`/api/media/${l.shot_path}`} alt="" loading="lazy" /></section>}
                 <p className="mono dim small url">{l.url}</p>

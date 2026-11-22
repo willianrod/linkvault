@@ -160,5 +160,9 @@
   "rec.weekly": "Toda semana",
   "rec.monthly": "Todo mês",
   "link.snapshots": "Cópias offline",
-  "link.snapshotNew": "Capturar snapshot agora"
+  "link.snapshotNew": "Capturar snapshot agora",
+  "kind.receipt": "nota fiscal",
+  "receipt.title": "Nota fiscal",
+  "receipt.tax": "impostos",
+  "receipt.total": "total pago"
 }

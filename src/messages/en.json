@@ -160,5 +160,9 @@
   "rec.weekly": "Weekly",
   "rec.monthly": "Monthly",
   "link.snapshots": "Offline copies",
-  "link.snapshotNew": "Capture snapshot now"
+  "link.snapshotNew": "Capture snapshot now",
+  "kind.receipt": "receipt",
+  "receipt.title": "Receipt",
+  "receipt.tax": "tax",
+  "receipt.total": "total paid"
 }

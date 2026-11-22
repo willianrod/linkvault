@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { authed, isResp, json } from '@/lib/api.ts';
 import { backlinksOf, deleteLink, getLink, resolveWiki, retryLink, revisionsOf, updateLink, wikiRefs } from '@/lib/links.ts';
+import { receiptOf } from '@/lib/receipts.ts';
 import { listSnapshots } from '@/lib/snapshot.ts';
 import { cfg } from '@/lib/config.ts';
 
@@ -17,7 +18,8 @@ export async function GET(req: Request, { params }: Ctx) {
   const wiki = l.item_type === 'note' ? wikiRefs(l.body).map((ref) => ({ ref, ...(resolveWiki(u.id, ref) || { id: null, title: null }) })) : [];
   const revisions = l.item_type === 'note' ? revisionsOf(u.id, l.id) : [];
   const snapshots = l.item_type === 'link' ? listSnapshots(u.id, l.id) : [];
-  return json({ ...rest, backlinks, wiki, revisions, snapshots });
+  const receipt = l.item_type === 'link' ? receiptOf(u.id, l.id) : null;
+  return json({ ...rest, backlinks, wiki, revisions, snapshots, receipt });
 }
 export async function PATCH(req: Request, { params }: Ctx) {
   const u = await authed(req); if (isResp(u)) return u;

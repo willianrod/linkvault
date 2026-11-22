@@ -8,6 +8,7 @@ Save links *and notes* from Telegram (or the web), let an AI agent scrape and ta
 - **Reminders:** attach a reminder (once / daily / weekly / monthly) to any item from its detail page; the worker fires it to your Telegram at the scheduled time.
 - **Most opened:** opening an item counts. Sort by *mais abertos* — the automatic answer to "save or always use" — no manual ranking to maintain.
 - **Offline snapshots:** every scrape saves a self-contained HTML copy (scripts stripped, CSS inlined, images embedded) plus the clean reading text — up to 10 versions per link, each diffed with shingle similarity so you can see whether anything changed. Served sandboxed at `/api/snapshots/:id`.
+- **Notas fiscais:** share an NFC-e/NF-e URL and the agent extracts the receipt — vendor, CNPJ, date, total, tax and line items — stored structurally (`receipts` table, kind `nota fiscal`) and rendered as a receipt card. The offline snapshot is your digital paper copy.
 - **Accounts:** multi-user, per-account UI language and agent-output language (pt-BR, en). Add locales in `src/messages/` + `src/lib/config.ts`.
 - **V2 (iOS):** all features are behind a REST API authenticated with `Authorization: Bearer lv_...` (create in Account → API tokens).
 

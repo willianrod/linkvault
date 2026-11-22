@@ -15,5 +15,5 @@ export const cfg = {
 };
 export const LOCALES = ['pt-BR', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
-export const KINDS = ['tool', 'site', 'store', 'product', 'article', 'video', 'repo', 'docs', 'other'] as const;
+export const KINDS = ['tool', 'site', 'store', 'product', 'article', 'video', 'repo', 'docs', 'receipt', 'other'] as const;
 export type Kind = (typeof KINDS)[number];
