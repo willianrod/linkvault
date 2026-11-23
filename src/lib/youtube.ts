@@ -86,12 +86,11 @@ export async function fetchTranscript(id: string): Promise<Transcript | null> {
   const url = `https://www.youtube.com/watch?v=${id}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lv-yt-'));
   try {
-    // step 1: what caption tracks exist? (manual subs + auto captions)
-    const info = await runYtdlp(['--skip-download', '--print', '%(subtitles)j', '--print', '%(automatic_captions)j', url]);
-    const langs = info.trim().split('\n').filter((l) => l.startsWith('{')).map((l) => {
-      try { return Object.keys(JSON.parse(l) as object); } catch { return []; }
-    });
-    const picked = pickSubLang(langs[0] || [], langs[1] || []);
+    // step 1: what caption tracks exist? one -J dump: subtitles + automatic_captions,
+    // no line-alignment guessing (%(subtitles)j prints NA when empty)
+    const infoRaw = await runYtdlp(['--skip-download', '-J', url]);
+    const info = JSON.parse(infoRaw) as { subtitles?: Record<string, unknown>; automatic_captions?: Record<string, unknown> };
+    const picked = pickSubLang(Object.keys(info.subtitles || {}), Object.keys(info.automatic_captions || {}));
     if (!picked) return null;
     // step 2: download exactly that track (native tracks, not translations)
     await runYtdlp([
