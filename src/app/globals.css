@@ -150,3 +150,8 @@ h4.mono{margin:0 0 .6rem;font-weight:500;color:var(--dim);text-transform:upperca
 .receipt-items li > span:nth-child(3){min-width:84px;text-align:right}
 .receipt-totals{display:flex;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--line);font-size:.8rem}
 .receipt-totals .total{font-weight:600;font-size:.95rem}
+/* ---- video transcript ---- */
+.transcript{list-style:none;margin:6px 0 0;padding:0;font-size:.78rem}
+.transcript li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);line-height:1.55}
+.transcript a{color:var(--dim);text-decoration:none;font-variant-numeric:tabular-nums}
+.transcript a:hover{color:var(--fg)}

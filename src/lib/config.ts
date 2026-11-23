@@ -10,6 +10,7 @@ export const cfg = {
   geminiKey: process.env.GEMINI_API_KEY || '',
   embedModel: process.env.GEMINI_EMBED_MODEL || 'gemini-embedding-001',
   embedDim: Number(process.env.EMBED_DIM || 768),
+  ytdlpBin: process.env.YTDLP_BIN || '/usr/local/bin/yt-dlp',
   snapshotPdf: (process.env.SNAPSHOT_PDF || 'false') === 'true',
   tz: process.env.DEFAULT_TZ || 'America/Sao_Paulo',
 };

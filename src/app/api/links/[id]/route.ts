@@ -3,6 +3,7 @@ import path from 'node:path';
 import { authed, isResp, json } from '@/lib/api.ts';
 import { backlinksOf, deleteLink, getLink, resolveWiki, retryLink, revisionsOf, updateLink, wikiRefs } from '@/lib/links.ts';
 import { receiptOf } from '@/lib/receipts.ts';
+import { transcriptOf } from '@/lib/youtube.ts';
 import { listSnapshots } from '@/lib/snapshot.ts';
 import { cfg } from '@/lib/config.ts';
 
@@ -19,7 +20,8 @@ export async function GET(req: Request, { params }: Ctx) {
   const revisions = l.item_type === 'note' ? revisionsOf(u.id, l.id) : [];
   const snapshots = l.item_type === 'link' ? listSnapshots(u.id, l.id) : [];
   const receipt = l.item_type === 'link' ? receiptOf(u.id, l.id) : null;
-  return json({ ...rest, backlinks, wiki, revisions, snapshots, receipt });
+  const transcript = l.item_type === 'link' ? transcriptOf(u.id, l.id) : null;
+  return json({ ...rest, backlinks, wiki, revisions, snapshots, receipt, transcript });
 }
 export async function PATCH(req: Request, { params }: Ctx) {
   const u = await authed(req); if (isResp(u)) return u;

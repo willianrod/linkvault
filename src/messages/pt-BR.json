@@ -166,5 +166,7 @@
   "receipt.tax": "impostos",
   "receipt.total": "total pago",
   "receipt.itemsTotal": "itens",
-  "receipt.discount": "descontos"
+  "receipt.discount": "descontos",
+  "transcript.title": "Transcrição",
+  "transcript.summary": "{n} trechos com timestamps — clique para pular no vídeo"
 }

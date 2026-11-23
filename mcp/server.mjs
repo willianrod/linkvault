@@ -68,6 +68,13 @@ const TOOLS = [
         if (r.discount) out.push(`itens: ${brl(itemsSum)} · descontos: -${brl(r.discount)}`);
         out.push(`total: ${brl(r.total)} · tributos: ${brl(r.tax)}`);
       }
+      if (l.transcript?.blocks?.length) {
+        const b = l.transcript.blocks;
+        const mmss = (t) => Math.floor(t / 3600) ? [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60].map((x, i) => i === 0 ? x : String(x).padStart(2, '0')).join(':') : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+        out.push('', `--- transcrição (${l.transcript.lang || 'auto'}) ---`);
+        for (const x of b.slice(0, 3)) out.push(`[${mmss(x.t)}] ${String(x.text).slice(0, 100)}`);
+        out.push(`… ${b.length} trechos no total; o texto completo está indexado para busca.`);
+      }
       if (l.body) out.push('', '--- corpo ---', l.body.slice(0, 8000));
       if (l.notes) out.push('', 'nota do dono: ' + l.notes);
       if (l.keywords) out.push('keywords: ' + l.keywords);

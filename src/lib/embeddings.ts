@@ -57,10 +57,13 @@ async function geminiProvider(reqs: EmbedRequest[]): Promise<number[][] | null> 
 }
 
 /** The text that represents an item in vector space: what the agent wrote, not raw page content. */
-export function embedTextOf(l: Pick<LinkRow, 'title' | 'summary' | 'notes' | 'keywords' | 'domain' | 'item_type' | 'body'>, tags: string[] | string): string {
+export function embedTextOf(l: Pick<LinkRow, 'title' | 'summary' | 'notes' | 'keywords' | 'domain' | 'item_type' | 'body' | 'kind' | 'content'>, tags: string[] | string): string {
   const t = Array.isArray(tags) ? tags.join(' ') : tags;
-  const text = l.item_type === 'note' ? [l.title, l.body, t, l.domain] : [l.title, l.summary, t, l.keywords, l.notes, l.domain];
-  return text.filter(Boolean).join('\n');
+  if (l.item_type === 'note') return [l.title, l.body, t, l.domain].filter(Boolean).join('\n');
+  // for videos the transcript IS the distilled content (links.content); for
+  // everything else content is raw scraped page text, which never leaves the server
+  const extra = l.kind === 'video' && l.content ? [l.content.slice(0, 12000)] : [];
+  return [l.title, l.summary, t, l.keywords, l.notes, l.domain, ...extra].filter(Boolean).join('\n');
 }
 
 export const hashOf = (s: string) => createHash('sha256').update(s).digest('hex');

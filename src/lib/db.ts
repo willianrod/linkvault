@@ -81,6 +81,8 @@ function migrate(d: DatabaseSync) {
   CREATE TABLE IF NOT EXISTS receipts (link_id INTEGER PRIMARY KEY REFERENCES links(id) ON DELETE CASCADE,
     vendor TEXT NOT NULL DEFAULT '', cnpj TEXT NOT NULL DEFAULT '', issued_at TEXT NOT NULL DEFAULT '',
     total REAL, tax REAL, discount REAL, items TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS transcripts (link_id INTEGER PRIMARY KEY REFERENCES links(id) ON DELETE CASCADE,
+    lang TEXT NOT NULL DEFAULT '', blocks TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
   `);
   add('receipts', 'discount', 'REAL'); // added after the first receipts deploy; no-op on fresh DBs

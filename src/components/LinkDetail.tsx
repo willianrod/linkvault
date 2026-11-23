@@ -12,7 +12,8 @@ type Backlink = { id: number; title: string; item_type: string };
 type Revision = { id: number; title: string; body: string; by: string; ts: number };
 type Snap = { id: number; created_at: number; bytes: number; title: string; similarity: number | null };
 type Receipt = { vendor: string; cnpj: string; issued_at: string; total: number | null; tax: number | null; discount: number | null; items: { name: string; qty: number | null; unit: number | null; total: number | null }[] };
-type Detail = LinkView & { body?: string; backlinks?: Backlink[]; wiki?: WikiTarget[]; revisions?: Revision[]; snapshots?: Snap[]; receipt?: Receipt | null };
+type Transcript = { lang: string; blocks: { t: number; text: string }[] };
+type Detail = LinkView & { body?: string; backlinks?: Backlink[]; wiki?: WikiTarget[]; revisions?: Revision[]; snapshots?: Snap[]; receipt?: Receipt | null; transcript?: Transcript | null };
 const RECURRENCES = ['none', 'daily', 'weekly', 'monthly'] as const;
 
 export function LinkDetail({ initial }: { initial: LinkView }) {
@@ -33,6 +34,11 @@ export function LinkDetail({ initial }: { initial: LinkView }) {
   const date = new Date(l.created_at * 1000).toLocaleDateString(t.locale, { day: '2-digit', month: 'short', year: 'numeric' });
   const brl = (n: number) => new Intl.NumberFormat(t.locale === 'en' ? 'en-US' : 'pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
   const fmtQty = (n: number) => (Number.isInteger(n) ? String(n) : String(n).replace('.', ','));
+  const tsLabel = (t: number) => {
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+    return h ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
+  };
   const back = () => (history.length > 1 ? router.back() : router.push('/'));
   const saveReminder = async () => {
     if (!remAt) return setRemMsg(t('remind.badTime'));
@@ -113,6 +119,20 @@ export function LinkDetail({ initial }: { initial: LinkView }) {
                   </section>
                 )}
                 {l.notes && <section className="block"><h4 className="mono">{t('link.notes')}</h4><p>{l.notes}</p></section>}
+                {!!l.transcript?.blocks?.length && (
+                  <section className="block"><h4 className="mono">{t('transcript.title')}</h4>
+                    <details className="revs"><summary className="mono dim">{t('transcript.summary', { n: l.transcript.blocks.length })}</summary>
+                      <ul className="transcript mono">
+                        {l.transcript.blocks.map((b) => (
+                          <li key={b.t}>
+                            <a href={`${l.url}${l.url.includes('?') ? '&' : '?'}t=${b.t}s`} target="_blank" rel="noopener noreferrer">{tsLabel(b.t)}</a>
+                            <span>{b.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </section>
+                )}
                 {l.shot_path && l.image_path && <section className="block"><h4 className="mono">{t('link.screenshot')}</h4><img className="shotimg" src={`/api/media/${l.shot_path}`} alt="" loading="lazy" /></section>}
                 <p className="mono dim small url">{l.url}</p>
               </>
