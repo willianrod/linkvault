@@ -54,25 +54,52 @@ export function mergeBlocks(segs: Seg[], targetSpan = 20): Seg[] {
 
 export type Transcript = { lang: string; blocks: Seg[]; text: string };
 
+function runYtdlp(args: string[], timeoutMs = 90_000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cfg.ytdlpBin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    const t = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
+    p.stdout.on('data', (d) => (out += d));
+    p.on('error', (e) => { clearTimeout(t); reject(e); });
+    p.on('close', () => { clearTimeout(t); resolve(out); });
+  });
+}
+
+/** Best caption language: manual subs first, then the native auto track. Never a machine translation. */
+export function pickSubLang(manual: string[], auto: string[]): { lang: string; kind: 'manual' | 'auto' } | null {
+  const byPref = (langs: string[]) =>
+    langs.find((l) => /^pt(-br)?$/i.test(l)) || langs.find((l) => /^pt/i.test(l)) ||
+    langs.find((l) => /^en(-us)?$/i.test(l)) || langs.find((l) => /^en/i.test(l)) || langs[0];
+  if (manual.length) {
+    const m = byPref(manual);
+    if (m) return { lang: m, kind: 'manual' as const };
+  }
+  const orig = auto.find((l) => /-orig$/i.test(l));
+  if (orig) return { lang: orig, kind: 'auto' as const };
+  const a = byPref(auto);
+  return a ? { lang: a, kind: 'auto' as const } : null;
+}
+
 /** Fetch the transcript via yt-dlp (json3 captions). Never throws; null when unavailable. */
 export async function fetchTranscript(id: string): Promise<Transcript | null> {
   if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+  const url = `https://www.youtube.com/watch?v=${id}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lv-yt-'));
   try {
-    await new Promise<void>((resolve, reject) => {
-      const p = spawn(cfg.ytdlpBin, [
-        '--skip-download', '--write-subs', '--write-auto-subs', '--sub-format', 'json3',
-        '--sub-langs', 'pt.*,en.*', '-o', path.join(dir, '%(id)s.%(ext)s'),
-        `https://www.youtube.com/watch?v=${id}`,
-      ], { stdio: ['ignore', 'pipe', 'ignore'] });
-      const t = setTimeout(() => p.kill('SIGKILL'), 90_000);
-      p.stdout?.on('data', () => {});
-      p.on('error', (e) => { clearTimeout(t); reject(e); });
-      p.on('close', () => { clearTimeout(t); resolve(); });
+    // step 1: what caption tracks exist? (manual subs + auto captions)
+    const info = await runYtdlp(['--skip-download', '--print', '%(subtitles)j', '--print', '%(automatic_captions)j', url]);
+    const langs = info.trim().split('\n').filter((l) => l.startsWith('{')).map((l) => {
+      try { return Object.keys(JSON.parse(l) as object); } catch { return []; }
     });
-    // prefer Portuguese captions when both exist
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json3'))
-      .sort((a, b) => Number(b.includes('.pt')) - Number(a.includes('.pt')));
+    const picked = pickSubLang(langs[0] || [], langs[1] || []);
+    if (!picked) return null;
+    // step 2: download exactly that track (native tracks, not translations)
+    await runYtdlp([
+      '--skip-download', picked.kind === 'manual' ? '--write-subs' : '--write-auto-subs',
+      '--sub-format', 'json3', '--sub-langs', picked.lang,
+      '-o', path.join(dir, '%(id)s.%(ext)s'), url,
+    ]);
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json3'));
     for (const f of files) {
       const lang = f.match(/\.([a-zA-Z-]{2,})\.json3$/)?.[1] || '';
       const segs = parseJson3(fs.readFileSync(path.join(dir, f), 'utf8'));

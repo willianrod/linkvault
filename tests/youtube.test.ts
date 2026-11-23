@@ -8,7 +8,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'lv-yt-'));
 
 const { getDb } = await import('../src/lib/db.ts');
 const { addLink } = await import('../src/lib/links.ts');
-const { youtubeId, parseJson3, mergeBlocks, fetchTranscript, saveTranscript, transcriptOf, tsLabel } = await import('../src/lib/youtube.ts');
+const { youtubeId, parseJson3, mergeBlocks, fetchTranscript, saveTranscript, transcriptOf, tsLabel, pickSubLang } = await import('../src/lib/youtube.ts');
 const { embedTextOf } = await import('../src/lib/embeddings.ts');
 
 const db = getDb();
@@ -59,6 +59,17 @@ test('fetchTranscript: bad id rejected, missing binary degrades to null', async 
   try {
     assert.equal(await fetchTranscript('S5Y3Hp2P740'), null, 'ENOENT never throws');
   } finally { (cfg as any).ytdlpBin = saved; }
+});
+
+test('pickSubLang prefers manual, then the native -orig track, never translations first', () => {
+  // the real-world case: video speaks english, auto list offers hundreds of translations incl. 'pt'
+  const auto = ['pt', 'pt-PT', 'en-orig', 'en', 'es', 'de'];
+  assert.deepEqual(pickSubLang([], auto), { lang: 'en-orig', kind: 'auto' }, 'native beats the translated pt');
+  assert.deepEqual(pickSubLang(['pt-BR'], auto), { lang: 'pt-BR', kind: 'manual' }, 'real uploaded subs win');
+  assert.deepEqual(pickSubLang(['es'], ['pt', 'en']), { lang: 'es', kind: 'manual' }, 'any manual sub beats auto');
+  assert.deepEqual(pickSubLang([], ['pt-BR', 'en']), { lang: 'pt-BR', kind: 'auto' }, 'pt video native auto');
+  assert.deepEqual(pickSubLang([], ['en']), { lang: 'en', kind: 'auto' }, 'plain auto fallback');
+  assert.equal(pickSubLang([], []), null);
 });
 
 test('transcripts persist, stay owner-scoped, cascade on delete', () => {
